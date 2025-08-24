@@ -1,0 +1,16 @@
+{
+  "name": "hardhat-migration-project",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "compile": "npx hardhat compile",
+    "node": "npx hardhat node",
+    "deploy:localhost": "npx hardhat run scripts/deploy.js --network localhost",
+    "clean": "rm -rf cache artifacts deployed node_modules"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^3.0.0",
+    "ethers": "^6.15.0",
+    "hardhat": "^2.26.3"
+  }
+}
