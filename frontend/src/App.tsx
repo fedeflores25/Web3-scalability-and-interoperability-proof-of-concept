@@ -8,6 +8,7 @@ import { ContractProvider } from "./context/ContractContext";
 
 
 
+
 const GlobalStyle = createGlobalStyle`
 *{
 
@@ -24,6 +25,7 @@ export const App = () => {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/dashboard" element={<Dashboard />} />
+         
         </Routes>
       
     </ContractProvider>

@@ -1,8 +1,10 @@
 import type React from "react"
-import ContractInteractions from "../components/ContractInteractions"
+
 import { useContract } from "../context/ContractContext"
 import { Shield, AlertTriangle, Activity } from "lucide-react"
 import { Card, CardHeader, CardTitle, CardContent } from "../components/ui/card"
+import OfertasPolygon from "./Oferta"
+
 const Dashboard: React.FC = () => {
   const { cuenta } = useContract()
 
@@ -85,7 +87,7 @@ const Dashboard: React.FC = () => {
 
       {/* Contract Interactions */}
       <div>
-        <ContractInteractions />
+       <OfertasPolygon/>
       </div>
     </div>
   )

@@ -5,6 +5,8 @@ import { Zap, Shield, Globe, ArrowRight } from "lucide-react"
 import { Button } from "../components/ui/button"
 import { Card, CardDescription, CardHeader, CardTitle } from "../components/ui/card"
 import { useNavigate } from "react-router-dom"
+import Swap from "./Swap"
+//import Swap from "./Swap"
 
 const Home: React.FC = () => {
   const { cuenta } = useContract()
@@ -49,7 +51,7 @@ const Home: React.FC = () => {
           </div>
         </div>
       </div>
-
+          <Swap/> 
       </div>
   )
 }

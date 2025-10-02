@@ -7,9 +7,13 @@ module.exports = {
   networks: {
     localhost8545: {
       url: "http://127.0.0.1:8545",
-      chainId: 1337,
+      chainId: 31337,
     },
-    // In case your Ganache/Truffle is running on 9545 (Truffle default)
+     polygonLocal: {
+    url: "http://127.0.0.1:8546",
+    chainId: 80001,
+    },
+
     "truffle-dev": {
       url: "http://127.0.0.1:9545",
       chainId: 1337,
