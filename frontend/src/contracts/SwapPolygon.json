@@ -99,7 +99,7 @@
       "anonymous": false,
       "inputs": [
         {
-          "indexed": false,
+          "indexed": true,
           "internalType": "uint256",
           "name": "id",
           "type": "uint256"
@@ -118,7 +118,7 @@
       "anonymous": false,
       "inputs": [
         {
-          "indexed": false,
+          "indexed": true,
           "internalType": "uint256",
           "name": "id",
           "type": "uint256"
@@ -155,7 +155,7 @@
       "anonymous": false,
       "inputs": [
         {
-          "indexed": false,
+          "indexed": true,
           "internalType": "uint256",
           "name": "id",
           "type": "uint256"
@@ -320,6 +320,51 @@
       "type": "function"
     },
     {
+      "inputs": [],
+      "name": "listarOfertasDisponibles",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "creador",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "cantidadEth",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "cantidadMaticDeseada",
+              "type": "uint256"
+            },
+            {
+              "internalType": "address",
+              "name": "aceptante",
+              "type": "address"
+            },
+            {
+              "internalType": "bool",
+              "name": "activa",
+              "type": "bool"
+            },
+            {
+              "internalType": "bool",
+              "name": "completada",
+              "type": "bool"
+            }
+          ],
+          "internalType": "struct SwapPolygon.Oferta[]",
+          "name": "",
+          "type": "tuple[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
       "inputs": [
         {
           "internalType": "uint256",
@@ -470,6 +515,6 @@
       "type": "function"
     }
   ],
-  "deployedAt": "2025-09-26T17:15:01.875Z",
+  "deployedAt": "2025-10-03T20:42:28.414Z",
   "network": "localhost8545"
 }

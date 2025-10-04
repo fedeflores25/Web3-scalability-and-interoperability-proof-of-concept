@@ -29,15 +29,16 @@ contract SwapPolygon {
 }
 
     Swap[] public swaps;
-    mapping(uint256 => Oferta) public ofertas;
+    Oferta[] public ofertas;
+    
     
     event SwapCreado(uint256 indexed id, address usuarioPolygon, address usuarioEth, uint256 cantidadMatic);
     event DepositoMatic(uint256 indexed id, address usuarioPolygon, uint256 cantidadMatic);
     event SwapCompletado(uint256 indexed id);
 
-    event OfertaRegistrada(uint256 id, address creador, uint256 cantidadEth, uint256 cantidadMaticDeseada);
-    event OfertaAceptada(uint256 id, address aceptante);
-    event OfertaCompletada(uint256 id, address creador, address aceptante, uint256 cantidadEth, uint256 cantidadMaticDeseada);
+    event OfertaRegistrada(uint256 indexed id, address creador, uint256 cantidadEth, uint256 cantidadMaticDeseada);
+    event OfertaAceptada(uint256 indexed id, address aceptante);
+    event OfertaCompletada(uint256 indexed id, address creador, address aceptante, uint256 cantidadEth, uint256 cantidadMaticDeseada);
 
     
 
@@ -114,6 +115,8 @@ contract SwapPolygon {
         return swaps.length;
     }
 
+    
+
     function registrarOfertaDesdeEth(
     uint256 id,
     address creador,
@@ -122,17 +125,20 @@ contract SwapPolygon {
 ) external {
     require(msg.sender == swapEthContract, "Solo ETH puede registrar");
 
-    ofertas[id] = Oferta({
+    ofertas.push(Oferta({
     creador: creador,
     cantidadEth: cantidadEth,
     cantidadMaticDeseada: cantidadMaticDeseada,
     aceptante: address(0),
     activa: true,
     completada: false
-    });
+}));
+
+
 
     emit OfertaRegistrada(id, creador, cantidadEth, cantidadMaticDeseada);
 }
+
 
 function aceptarOferta(uint256 id) external {
     Oferta storage o = ofertas[id];
@@ -147,6 +153,7 @@ function aceptarOferta(uint256 id) external {
     emit OfertaAceptada(id, msg.sender);
 }
 
+
 function completarOferta(uint256 id) external onlyRelayer {
     Oferta storage o = ofertas[id];
     require(o.aceptante != address(0), "No aceptada");
@@ -160,6 +167,30 @@ function completarOferta(uint256 id) external onlyRelayer {
     emit OfertaCompletada(id, o.creador, o.aceptante, o.cantidadEth, o.cantidadMaticDeseada);
 }
 
+function listarOfertasDisponibles() external view returns (Oferta[] memory) {
+    uint256 total = ofertas.length;
+    uint256 count = 0;
+
+    // Contamos cuántas ofertas están activas y no completadas
+    for (uint256 i = 0; i < total; i++) {
+        if (ofertas[i].activa && !ofertas[i].completada) {
+            count++;
+        }
+    }
+
+    // Creamos el array de salida con el tamaño correcto
+    Oferta[] memory resultado = new Oferta[](count);
+    uint256 index = 0;
+
+    for (uint256 i = 0; i < total; i++) {
+        if (ofertas[i].activa && !ofertas[i].completada) {
+            resultado[index] = ofertas[i];
+            index++;
+        }
+    }
+
+    return resultado;
+}
 
 }
 

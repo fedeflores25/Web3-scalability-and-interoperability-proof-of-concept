@@ -117,15 +117,17 @@ export const getTotalSwapsPolygon = async (): Promise<number> => {
  * Crear una oferta en Ethereum
  */
 export const crearOfertaEth = async (
-  cantidadEth: string,
-  cantidadMatic: string
+  cantidadEth: string,   // ETH que ofreces
+  cantidadMatic: string  // MATIC que deseas
 ) => {
   const account = await getCurrentAccount();
-  return swapEthContrato.methods.crearOferta(cantidadEth, cantidadMatic).send({
+
+  return swapEthContrato.methods.crearOferta(cantidadMatic).send({
     from: account,
-    value: cantidadEth, // si la oferta requiere enviar ETH
+    value: cantidadEth, // ETH en wei
   });
 };
+
 
 /**
  * Aceptar una oferta en Ethereum
@@ -137,44 +139,8 @@ export const aceptarOfertaEth = async (ofertaId: number) => {
   });
 };
 
-/**
- * Obtener total de ofertas en Ethereum
- */
-export const getTotalOfertasEth = async (): Promise<number> => {
-  return swapEthContrato.methods.getTotalOfertas().call();
-};
-
-/**
- * Obtener datos de una oferta en Ethereum
- */
-export const getOfertaEth = async (ofertaId: number) => {
-  return swapEthContrato.methods.ofertas(ofertaId).call();
-};
 
 
-/* ======================
-   FUNCIONES DE OFERTAS POLYGON
-   ====================== */
-
-/**
- * Crear una oferta en Polygon
- */
-export const crearOfertaPolygon = async (
-  cantidadMatic: string,
-  cantidadEth: string
-) => {
-  const account = await getCurrentAccount();
-
-  // primero aprobar FakeMatic
-  await fakeMaticContrato.methods
-    .approve(SwapPolygonArtifact.address, cantidadMatic)
-    .send({ from: account });
-
-  // luego crear la oferta
-  return swapPolygonContrato.methods
-    .crearOferta(cantidadMatic, cantidadEth)
-    .send({ from: account });
-};
 
 /**
  * Aceptar una oferta en Polygon
@@ -186,16 +152,18 @@ export const aceptarOfertaPolygon = async (ofertaId: number) => {
   });
 };
 
-/**
- * Obtener total de ofertas en Polygon
- */
-export const getTotalOfertasPolygon = async (): Promise<number> => {
-  return swapPolygonContrato.methods.getTotalOfertas().call();
-};
+export const listarOfertasPolygon = async () => {
+  if (!swapPolygonContrato) throw new Error("SwapPolygon no inicializado");
 
-/**
- * Obtener datos de una oferta en Polygon
- */
-export const getOfertaPolygon = async (ofertaId: number) => {
-  return swapPolygonContrato.methods.ofertas(ofertaId).call();
+  const ofertasRaw = await swapPolygonContrato.listarOfertasDisponibles();
+
+  return ofertasRaw.map((o: any, i: number) => ({
+    id: i,
+    creador: o.creador,
+    cantidadEth: web3!.utils.fromWei(o.cantidadEth, "ether"),
+    cantidadMatic: web3!.utils.fromWei(o.cantidadMaticDeseada, "ether"),
+    aceptante: o.aceptante,
+    activa: o.activa,
+    completada: o.completada,
+  }));
 };

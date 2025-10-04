@@ -25,6 +25,7 @@ const OfertasPolygon: React.FC = () => {
     try {
       const [ofertasData, bal] = await Promise.all([getOfertasPolygon(), balanceFakeMatic()]);
       setOfertas(ofertasData);
+      console.log("OFERTAS", ofertasData);
       setFakeBalance(Number(bal));
     } catch (err) {
       console.error("Error cargando datos:", err);
@@ -36,17 +37,25 @@ const OfertasPolygon: React.FC = () => {
   };
 
   const handleAceptar = async (oferta: Oferta) => {
-    setAceptando(oferta.id);
-    try {
-      await aceptarOfertaPolygon(oferta.id);
-      await cargarDatos();
-    } catch (err) {
-      console.error("Error aceptando oferta:", err);
-      alert("Error aceptando oferta; mira la consola");
-    } finally {
-      setAceptando(null);
-    }
-  };
+  setAceptando(oferta.id);
+
+  // chequeo previo
+  if (oferta.aceptada || oferta.completada) {
+    alert("Esta oferta ya no está disponible para aceptar");
+    setAceptando(null);
+    return;
+  }
+
+  try {
+    await aceptarOfertaPolygon(oferta.id);
+    await cargarDatos();
+  } catch (err: any) {
+    console.error("Error aceptando oferta:", err);
+    alert("Error aceptando oferta; mira la consola para más info");
+  } finally {
+    setAceptando(null);
+  }
+};
 
   const handleCrearOferta = async () => {
     if (cantidadEth <= 0 || cantidadMatic <= 0) {
@@ -98,32 +107,38 @@ const OfertasPolygon: React.FC = () => {
         <CardHeader>
           <CardTitle>Crear Nueva Oferta</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-4 items-center">
-          <Input
-            type="number"
-            placeholder="ETH a ofrecer"
-            value={cantidadEth}
-            onChange={(e) => setCantidadEth(Number(e.target.value))}
-            className="w-full md:w-auto"
-          />
-          <Input
-            type="number"
-            placeholder="MATIC deseado"
-            value={cantidadMatic}
-            onChange={(e) => setCantidadMatic(Number(e.target.value))}
-            className="w-full md:w-auto"
-          />
-          <Button onClick={handleCrearOferta} disabled={creando}>
-            {creando ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Creando...
-              </>
-            ) : (
-              "Crear Oferta"
-            )}
-          </Button>
-        </CardContent>
+        <CardContent className="flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-4 items-center">
+  <div className="flex flex-col w-full md:w-auto">
+    <p className="text-sm font-medium mb-1">ETH a ofrecer</p>
+    <Input
+      type="number"
+      placeholder="Cantidad de ETH"
+      value={cantidadEth}
+      onChange={(e) => setCantidadEth(Number(e.target.value))}
+    />
+  </div>
+
+  <div className="flex flex-col w-full md:w-auto">
+    <p className="text-sm font-medium mb-1">MATIC deseado</p>
+    <Input
+      type="number"
+      placeholder="Cantidad de MATIC"
+      value={cantidadMatic}
+      onChange={(e) => setCantidadMatic(Number(e.target.value))}
+    />
+  </div>
+
+  <Button onClick={handleCrearOferta} disabled={creando}>
+    {creando ? (
+      <>
+        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+        Creando...
+      </>
+    ) : (
+      "Crear Oferta"
+    )}
+  </Button>
+</CardContent>
       </Card>
 
       <Card>

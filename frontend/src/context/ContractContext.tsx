@@ -226,10 +226,15 @@ export const ContractProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // --- Ofertas ETH ---
 const crearOfertaEth = async (cantidadEth: number, cantidadMatic: number) => {
   if (!swapEthContract) throw new Error("SwapEth no inicializado");
-  const wei = ethers.parseEther(cantidadEth.toString());
-  const tx = await swapEthContract.crearOferta(wei, ethers.parseEther(cantidadMatic.toString()), {
-    value: wei,
-  });
+
+  const cantidadEthWei = ethers.parseEther(cantidadEth.toString());
+  const cantidadMaticWei = ethers.parseEther(cantidadMatic.toString());
+
+  const tx = await swapEthContract.crearOferta(
+    cantidadMaticWei,   // único parámetro que espera la función
+    { value: cantidadEthWei } // overrides para enviar ETH
+  );
+
   await tx.wait();
 };
 
@@ -257,29 +262,39 @@ const getOfertasEth = async (): Promise<Oferta[]> => {
 
 
 const aceptarOfertaPolygon = async (ofertaId: number) => {
-  if (!swapPolygonContract) throw new Error("SwapPolygon no inicializado");
+  if (!swapPolygonContract || !fakeMaticContract || !cuenta) throw new Error("Contratos no inicializados");
+
+  // Obtener la oferta para saber cuánto MATIC se debe aprobar
+  const oferta = await swapPolygonContract.ofertas(ofertaId);
+
+  // Aprobar al contrato SwapPolygon que tome los MATIC
+  const txApprove = await fakeMaticContract.approve(
+    swapPolygonContract.target,
+    oferta.cantidadMaticDeseada
+  );
+  await txApprove.wait();
+
+  // Ahora sí aceptar la oferta
   const tx = await swapPolygonContract.aceptarOferta(ofertaId);
   await tx.wait();
 };
 
 const getOfertasPolygon = async (): Promise<Oferta[]> => {
-  if (!swapPolygonContract) return [];
-  const total = Number(await swapPolygonContract.getOfertasPolygon());
-  const ofertas = await Promise.all(
-    Array.from({ length: total }, (_, i) => swapPolygonContract.ofertas(i).catch(() => null))
-  );
-  return ofertas
-    .filter(Boolean)
-    .map((o: any, i: number) => ({
-      id: i,
-      creador: o.creador,
-      cantidadMatic: Number(ethers.formatEther(o.cantidadMatic)),
-      cantidadEth: Number(ethers.formatEther(o.cantidadEth)),
-      aceptada: o.aceptada,
-      completada: o.completada,
-    }));
+  console.log("Cuenta en getOfertasPolygon:"); // Verificamos el valor de cuenta
+  if (!swapPolygonContract || !cuenta) return []; // agregamos la cuenta del usuario
+ console.log("Cuenta easfasfasflygon:");
+  // Pasamos la cuenta del usuario como parámetro   
+  const ofertasRaw = await swapPolygonContract.listarOfertasDisponibles();
+console.log(ofertasRaw);
+  return ofertasRaw.map((o: any, i: number) => ({
+    id: i,
+    creador: o.creador,
+    cantidadEth: o.cantidadEth ? Number(ethers.formatEther(o.cantidadEth)) : 0,
+    cantidadMatic: o.cantidadMaticDeseada ? Number(ethers.formatEther(o.cantidadMaticDeseada)) : 0,
+    aceptada: o.aceptante !== ethers.ZeroAddress, 
+    completada: !!o.completada,
+  }));
 };
-
   return (
     <ContractContext.Provider
   value={{

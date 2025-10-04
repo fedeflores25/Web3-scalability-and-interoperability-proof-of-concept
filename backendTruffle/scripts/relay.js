@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const { ethers } = require("hardhat");
+const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
 async function main() {
   const [deployer, relayer] = await ethers.getSigners();
@@ -21,6 +22,7 @@ async function main() {
 
   const depositosEth = new Set();
   const depositosPolygon = new Set();
+  const ofertasPolygonPendientes = new Set();
 
   // --- SWAPS ---
   async function verificarYCompletarSwap(swapId) {
@@ -46,6 +48,24 @@ async function main() {
     }
   }
 
+  // --- OFERTAS ---
+ async function verificarYCompletarOferta(ofertaId) {
+  const id = ofertaId.toString();
+  const ofertaPolygon = await swapPolygon.ofertas(id);
+  if (!ofertaPolygon) return;
+
+  if (ofertaPolygon.aceptante !== ZERO_ADDRESS && !ofertaPolygon.completada) {
+    // Completar en Polygon
+    const txPoly = await swapPolygon.completarOferta(id);
+    await txPoly.wait();
+    console.log(`✅ Oferta completada en Polygon: ${id}`);
+
+    // Completar en ETH
+    const txEth = await swapEth.completarOferta(id);
+    await txEth.wait();
+    console.log(`✅ Oferta completada en Ethereum: ${id}`);
+  }
+}
   // Escuchar depósitos en ETH
   swapEth.on("SwapCreado", async (swapId, usuarioEth, usuarioPolygon, cantidadEth) => {
     console.log("🔔 Swap creado en ETH:", swapId.toString(), usuarioEth, "->", usuarioPolygon, "ETH:", cantidadEth.toString());
@@ -60,54 +80,13 @@ async function main() {
     await verificarYCompletarSwap(swapId);
   });
 
-  // --- OFERTAS ---
-  async function verificarYCompletarOferta(ofertaId) {
-    const id = ofertaId.toString();
-    const ofertaEth = await swapEth.ofertas(id);
-    const ofertaPolygon = await swapPolygon.ofertas(id);
-
-    if (
-      ofertaEth.aceptante !== ethers.ZeroAddress &&
-      ofertaPolygon.aceptante !== ethers.ZeroAddress &&
-      ofertaEth.activa &&
-      ofertaPolygon.activa &&
-      !ofertaEth.completada &&
-      !ofertaPolygon.completada
-    ) {
-      console.log("✅ Oferta lista para completar:", id);
-
-      // Completar en ETH
-      const txEth = await swapEth.completarOferta(id);
-      await txEth.wait();
-      console.log("✅ Oferta completada en Ethereum:", id);
-
-      // Completar en Polygon
-      const txPolygon = await swapPolygon.completarOferta(id);
-      await txPolygon.wait();
-      console.log("✅ Oferta completada en Polygon:", id);
-    }
-  }
-
-  // Escuchar creación de oferta en ETH
-  swapEth.on("OfertaCreada", async (id, creador, cantidadEth, cantidadMaticDeseada) => {
-    console.log("📢 Oferta creada en ETH:", id.toString(), "Creador:", creador, "ETH:", cantidadEth.toString(), "MATIC deseado:", cantidadMaticDeseada.toString());
-    // replicar en Polygon
-    const tx = await swapPolygon.registrarOfertaDesdeEth(id, creador, cantidadEth, cantidadMaticDeseada);
-    await tx.wait();
-    console.log("➡️ Oferta registrada en Polygon:", id.toString());
+  // Escuchar aceptación de ofertas en Polygon
+  swapPolygon.on("OfertaAceptada", async (ofertaId, aceptante) => {
+    console.log(`🔔 Oferta aceptada en Polygon: ${ofertaId.toString()} por ${aceptante}`);
+    ofertasPolygonPendientes.add(ofertaId.toString());
+    await verificarYCompletarOferta(ofertaId);
   });
 
-  // Escuchar aceptación de oferta en Polygon
-  swapPolygon.on("OfertaAceptada", async (id, aceptante) => {
-    console.log("📢 Oferta aceptada en Polygon:", id.toString(), "Aceptante:", aceptante);
-    // replicar en ETH
-    const tx = await swapEth.marcarOfertaAceptada(id, aceptante);
-    await tx.wait();
-    console.log("➡️ Oferta marcada como aceptada en ETH:", id.toString());
-    await verificarYCompletarOferta(id);
-  });
-
-  console.log("👂 Relayer escuchando swaps y ofertas en ETH y Polygon...");
 }
 
 main().catch((err) => {
